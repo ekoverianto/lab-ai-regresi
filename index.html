@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Laboratorium Regresi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink: #1B2430;
+    --ink-2: #232D3D;
+    --ink-3: #2C3A4F;
+    --parchment: #F1E9D8;
+    --parchment-dim: #E4D9C2;
+    --amber: #E8A33D;
+    --amber-dim: #C98A2E;
+    --teal: #3E7C7B;
+    --coral: #D2554A;
+    --text-light: #F1E9D8;
+    --text-dim: #B9C2CE;
+  }
+  *{ box-sizing: border-box; }
+  html, body{
+    margin:0; padding:0; min-height:100%;
+    background: var(--ink);
+    color: var(--text-light);
+    font-family: 'Inter', sans-serif;
+  }
+  h1,h2{ font-family:'Fraunces', serif; margin:0; }
+  .eyebrow{
+    font-family:'Space Mono', monospace;
+    font-size:12px; letter-spacing:.14em; text-transform:uppercase;
+    color: var(--amber); margin:0 0 8px;
+  }
+  .screen{ display:none; min-height:100vh; }
+  .screen.active{ display:flex; }
+
+  /* ---------- MENU ---------- */
+  #menu{ align-items:center; justify-content:center; padding:32px 16px; }
+  .menu-card{
+    max-width: 620px; width:100%;
+    background: var(--ink-2);
+    border: 1px solid var(--ink-3);
+    border-radius: 18px;
+    padding: 40px 36px;
+  }
+  .menu-card h1{ font-size: 32px; font-weight:600; color: var(--text-light); }
+  .lede{ color: var(--text-dim); font-size:15px; line-height:1.6; margin: 12px 0 30px; max-width:56ch; }
+  .field{ margin-bottom: 26px; }
+  .field h2{ font-size:15px; font-weight:500; color: var(--text-light); margin-bottom:12px;
+    display:flex; align-items:center; gap:8px; }
+  .field h2 .num{
+    font-family:'Space Mono', monospace; font-size:11px; color:var(--ink);
+    background: var(--amber); width:20px; height:20px; border-radius:50%;
+    display:inline-flex; align-items:center; justify-content:center;
+  }
+  .option-grid{ display:grid; grid-template-columns: repeat(auto-fit, minmax(88px,1fr)); gap:10px; }
+  .opt-btn{
+    background: var(--ink-3); border: 1.5px solid transparent; border-radius:12px;
+    color: var(--text-light); padding: 10px 6px 12px; cursor:pointer;
+    font-family:'Inter'; font-size:13px; font-weight:500;
+    display:flex; flex-direction:column; align-items:center; gap:6px;
+    transition: border-color .15s, background .15s, transform .1s;
+  }
+  .opt-btn:hover{ background:#324158; }
+  .opt-btn.selected{ border-color: var(--amber); background:#3A2E1D; color:var(--amber); }
+  .opt-btn:active{ transform: scale(.97); }
+  .opt-btn .preview{ width:56px; height:32px; }
+  .opt-btn .preview svg{ width:100%; height:100%; display:block; }
+  .opt-btn .timeval{ font-family:'Space Mono', monospace; font-size:16px; }
+  .primary-btn{
+    width:100%; padding:15px; border:none; border-radius:12px;
+    background: var(--amber); color:#2B1B04; font-weight:600; font-size:15px;
+    font-family:'Inter'; cursor:pointer; margin-top:8px;
+    transition: background .15s, transform .1s;
+  }
+  .primary-btn:hover{ background:#F0AE4B; }
+  .primary-btn:active{ transform: scale(.98); }
+  .primary-btn:disabled{ background:#5b5445; color:#8c8778; cursor:not-allowed; }
+  .secondary-btn{
+    padding:10px 18px; border-radius:10px; border:1.5px solid var(--ink-3);
+    background:transparent; color: var(--text-light); font-family:'Inter'; font-weight:500;
+    font-size:13px; cursor:pointer; white-space:nowrap;
+  }
+  .secondary-btn:hover{ border-color: var(--amber); color: var(--amber); }
+
+  /* ---------- GAME ---------- */
+  #game{ flex-direction:column; padding: 18px 20px 40px; width:100%; }
+  .game-header{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    max-width: 780px; margin: 0 auto 6px; width:100%;
+  }
+  .brand{ font-family:'Fraunces', serif; font-size:18px; font-weight:600; color:var(--text-light); }
+  .timer-wrap{ position:relative; width:60px; height:60px; flex-shrink:0; }
+  .timer-ring{ width:60px; height:60px; transform: rotate(-90deg); }
+  .ring-bg{ fill:none; stroke:var(--ink-3); stroke-width:8; }
+  .ring-fg{ fill:none; stroke:var(--amber); stroke-width:8; stroke-linecap:round;
+    transition: stroke-dasharray .3s linear, stroke .3s; }
+  #timerText{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-family:'Space Mono', monospace; font-size:16px; font-weight:700; color: var(--text-light);
+  }
+  .instructions{
+    text-align:center; color: var(--text-dim); font-size:13.5px; max-width:780px;
+    margin: 4px auto 14px;
+  }
+  .chart-card{
+    position:relative; width:100%; max-width:780px; margin: 0 auto;
+    background: var(--ink-2); border:1px solid var(--ink-3); border-radius:16px; padding: 14px;
+  }
+  .chart-card svg{ width:100%; height:auto; display:block; touch-action:none; }
+  .axis-label{ font-family:'Inter'; font-size:12px; fill: var(--text-dim); }
+  .tick-label{ font-family:'Space Mono', monospace; font-size:10px; fill: var(--text-dim); }
+  .grid-line{ stroke: var(--ink-3); stroke-width:1; }
+  .axis-line{ stroke: var(--text-dim); stroke-width:1.5; }
+  .data-point{ fill: var(--parchment); stroke: var(--ink); stroke-width:2; }
+  .residual-line{ stroke: rgba(210,85,74,.55); stroke-width:1.5; stroke-dasharray:3 3; }
+  .fit-line{ stroke: var(--amber); stroke-width:3.5; stroke-linecap:round; }
+  .optimal-line{ stroke: var(--teal); stroke-width:3; stroke-linecap:round; stroke-dasharray:7 5; opacity:0; transition: opacity .5s; }
+  .optimal-line.show{ opacity:1; }
+  .handle{ fill: var(--amber); stroke: var(--ink); stroke-width:3; cursor:ns-resize; touch-action:none; }
+  .handle:hover{ fill:#F0AE4B; }
+
+  /* ---------- RESULT OVERLAY ---------- */
+  .overlay{
+    display:none; position:fixed; inset:0; background: rgba(10,14,20,.72);
+    align-items:center; justify-content:center; padding:20px; z-index:1000;
+  }
+  .overlay.active{ display:flex; }
+  .result-card{
+    background: var(--parchment); color: var(--ink); border-radius:18px;
+    padding: 32px 30px; max-width: 460px; width:100%; max-height:88vh; overflow-y:auto;
+  }
+  .result-card h2{ font-size:24px; color:var(--ink); }
+  .score-wrap{ display:flex; align-items:center; gap:18px; margin: 18px 0; }
+  .score-ring{ width:84px; height:84px; flex-shrink:0; }
+  .score-msg{ font-size:14px; color:#4a4030; line-height:1.5; }
+  #breakdown{ border-top:1px solid var(--parchment-dim); padding-top:14px; margin-top:6px; }
+  .breakdown-row{
+    display:flex; align-items:center; gap:10px; font-size:13px; padding:7px 0;
+    border-bottom: 1px dashed var(--parchment-dim);
+  }
+  .breakdown-row .dot{ width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+  .breakdown-row .label{ flex:1; }
+  .breakdown-row .val{ font-family:'Space Mono', monospace; font-weight:700; }
+  .result-actions{ display:flex; gap:10px; margin-top:22px; }
+  .result-actions button{ flex:1; padding:12px; border-radius:10px; border:none; font-family:'Inter'; font-weight:600; cursor:pointer; font-size:13.5px; }
+  #retryBtn{ background: var(--ink); color: var(--parchment); }
+  #menuBtn{ background: transparent; border:1.5px solid #b8ab8c !important; color:var(--ink); }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <section id="menu" class="screen active">
+    <div class="menu-card">
+      <p class="eyebrow">Eksperimen interaktif</p>
+      <h1>Laboratorium Regresi</h1>
+      <p class="lede">Sebuah toko es krim mencatat suhu harian dan jumlah penjualan. Titik-titik data akan tersebar di diagram kartesius. Tugasmu: geser garis lurus sedekat mungkin ke semua titik agar errornya seminimal mungkin — persis seperti cara regresi linear menemukan garis terbaik dari data.</p>
+
+      <div class="field">
+        <h2><span class="num">1</span>Jumlah sebaran data</h2>
+        <div class="option-grid" id="countOptions"></div>
+      </div>
+
+      <div class="field">
+        <h2><span class="num">2</span>Waktu mundur</h2>
+        <div class="option-grid" id="timeOptions"></div>
+      </div>
+
+      <button class="primary-btn" id="startBtn" disabled>Pilih opsi di atas untuk mulai</button>
+    </div>
+  </section>
+
+  <section id="game" class="screen">
+    <div class="game-header">
+      <div class="brand">Laboratorium Regresi</div>
+      <div class="timer-wrap">
+        <svg class="timer-ring" viewBox="0 0 60 60">
+          <circle class="ring-bg" cx="30" cy="30" r="24"></circle>
+          <circle class="ring-fg" id="ringFg" cx="30" cy="30" r="24"></circle>
+        </svg>
+        <span id="timerText">10</span>
+      </div>
+      <button class="secondary-btn" id="finishBtn">Selesai</button>
+    </div>
+    <p class="instructions">Geser kedua titik pegangan garis agar sedekat mungkin dengan sebaran data penjualan es krim.</p>
+    <div class="chart-card">
+      <svg id="chartSvg" viewBox="0 0 700 460" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+  </section>
+
+</div>
+
+<div class="overlay" id="resultOverlay">
+  <div class="result-card">
+    <p class="eyebrow" style="color:var(--amber-dim)">Hasil eksperimen</p>
+    <h2>Analisis regresi</h2>
+    <div class="score-wrap">
+      <svg class="score-ring" viewBox="0 0 84 84">
+        <circle cx="42" cy="42" r="34" fill="none" stroke="#e4d9c2" stroke-width="9"></circle>
+        <circle id="scoreRing" cx="42" cy="42" r="34" fill="none" stroke="#E8A33D" stroke-width="9"
+          stroke-linecap="round" transform="rotate(-90 42 42)"></circle>
+        <text id="scoreNum" x="42" y="44" text-anchor="middle" font-family="Space Mono, monospace" font-size="16" font-weight="700" fill="#1B2430">0</text>
+        <text x="42" y="57" text-anchor="middle" font-family="Inter, sans-serif" font-size="7.5" font-weight="500" fill="#6b6250" letter-spacing="0.03em">MAE (PORSI)</text>
+      </svg>
+      <div class="score-msg" id="scoreMsg"></div>
+    </div>
+    <div id="breakdown"></div>
+    <div class="result-actions">
+      <button id="retryBtn">Ulangi sebaran ini</button>
+      <button id="menuBtn">Pengaturan baru</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+
+  // ---------- CONFIG ----------
+  var COUNT_OPTIONS = [10,20,30,40,50];
+  var TIME_OPTIONS = [5,10,15,20];
+  var X_MIN = 15, X_MAX = 35; // suhu (°C)
+  var VB_W = 700, VB_H = 460;
+  var MARGIN = { left:64, right:26, top:20, bottom:54 };
+  var PLOT_W = VB_W - MARGIN.left - MARGIN.right;
+  var PLOT_H = VB_H - MARGIN.top - MARGIN.bottom;
+
+  var state = {
+    count:null, seconds:null, remaining:0, timerId:null,
+    points:[], yMin:0, yMax:0, optimal:{slope:0, intercept:0, rmse:0},
+    line:{ y1:0, y2:0 }, locked:false
+  };
+
+  // ---------- DATA ----------
+  function generateData(n){
+    var mTrue = 18 + Math.random()*8;
+    var bTrue = -160 - Math.random()*80;
+    var pts = [];
+    for(var i=0;i<n;i++){
+      var x = X_MIN + Math.random()*(X_MAX - X_MIN);
+      var noise = (Math.random()+Math.random()+Math.random()-1.5) * 55;
+      var y = mTrue*x + bTrue + noise;
+      if(y < 15) y = 15 + Math.random()*25;
+      pts.push({ x:x, y:y });
+    }
+    return pts;
+  }
+
+  function leastSquares(pts){
+    var n = pts.length, sumX=0, sumY=0, sumXY=0, sumX2=0;
+    pts.forEach(function(p){ sumX+=p.x; sumY+=p.y; sumXY+=p.x*p.y; sumX2+=p.x*p.x; });
+    var slope = (n*sumXY - sumX*sumY) / (n*sumX2 - sumX*sumX);
+    var intercept = (sumY - slope*sumX) / n;
+    return { slope:slope, intercept:intercept };
+  }
+
+  function rmseOf(pts, slope, intercept){
+    var sumSq = 0;
+    pts.forEach(function(p){
+      var pred = slope*p.x + intercept;
+      var e = p.y - pred;
+      sumSq += e*e;
+    });
+    return Math.sqrt(sumSq / pts.length);
+  }
+
+  function maeOf(pts, slope, intercept){
+    var sumAbs = 0;
+    pts.forEach(function(p){
+      var pred = slope*p.x + intercept;
+      sumAbs += Math.abs(p.y - pred);
+    });
+    return sumAbs / pts.length;
+  }
+
+  // ---------- SCALES ----------
+  function xScale(x){ return MARGIN.left + (x - X_MIN) / (X_MAX - X_MIN) * PLOT_W; }
+  function yScale(y){ return MARGIN.top + PLOT_H - (y - state.yMin) / (state.yMax - state.yMin) * PLOT_H; }
+  function yFromScreen(sy){
+    var clamped = Math.max(MARGIN.top, Math.min(MARGIN.top + PLOT_H, sy));
+    return state.yMin + (MARGIN.top + PLOT_H - clamped) / PLOT_H * (state.yMax - state.yMin);
+  }
+
+  // ---------- MENU ----------
+  function miniPreview(n){
+    var dots = Math.min(n, 22);
+    var pts = [];
+    for(var i=0;i<dots;i++){
+      var x = 4 + Math.random()*48;
+      var y = 4 + (28 - x*0.42) + (Math.random()*8-4);
+      y = Math.max(2, Math.min(30, y));
+      pts.push('<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="1.6" fill="#E8A33D"/>');
+    }
+    return '<svg viewBox="0 0 56 32">'+pts.join('')+'<line x1="4" y1="30" x2="52" y2="4" stroke="#B9C2CE" stroke-width="1" stroke-dasharray="2 2"/></svg>';
+  }
+
+  var countOptionsEl = document.getElementById('countOptions');
+  var timeOptionsEl = document.getElementById('timeOptions');
+  var startBtn = document.getElementById('startBtn');
+
+  COUNT_OPTIONS.forEach(function(n){
+    var btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.innerHTML = '<span class="preview">'+miniPreview(n)+'</span><span>'+n+' titik</span>';
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('#countOptions .opt-btn').forEach(function(b){ b.classList.remove('selected'); });
+      btn.classList.add('selected');
+      state.count = n;
+      checkReady();
+    });
+    countOptionsEl.appendChild(btn);
+  });
+
+  TIME_OPTIONS.forEach(function(t){
+    var btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.innerHTML = '<span class="timeval">'+t+'s</span><span>detik</span>';
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('#timeOptions .opt-btn').forEach(function(b){ b.classList.remove('selected'); });
+      btn.classList.add('selected');
+      state.seconds = t;
+      checkReady();
+    });
+    timeOptionsEl.appendChild(btn);
+  });
+
+  function checkReady(){
+    if(state.count && state.seconds){
+      startBtn.disabled = false;
+      startBtn.textContent = 'Mulai eksperimen';
+    }
+  }
+  startBtn.addEventListener('click', startGame);
+
+  function showScreen(id){
+    document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); });
+    document.getElementById(id).classList.add('active');
+  }
+
+  // ---------- CHART BUILD ----------
+  var svg = document.getElementById('chartSvg');
+  var NS = 'http://www.w3.org/2000/svg';
+  var fitLineEl, optimalLineEl, handle1El, handle2El, residualGroup;
+
+  function el(tag, attrs){
+    var e = document.createElementNS(NS, tag);
+    Object.keys(attrs||{}).forEach(function(k){ e.setAttribute(k, attrs[k]); });
+    return e;
+  }
+
+  function buildChart(){
+    svg.innerHTML = '';
+    state.points = generateData(state.count);
+    var ys = state.points.map(function(p){ return p.y; });
+    var yMinData = Math.min.apply(null, ys), yMaxData = Math.max.apply(null, ys);
+    var pad = (yMaxData - yMinData) * 0.2 || 20;
+    state.yMin = Math.max(0, yMinData - pad);
+    state.yMax = yMaxData + pad;
+
+    state.optimal = leastSquares(state.points);
+    state.optimal.rmse = rmseOf(state.points, state.optimal.slope, state.optimal.intercept);
+    state.optimal.mae = maeOf(state.points, state.optimal.slope, state.optimal.intercept);
+
+    // starting line: flat at mean Y
+    var meanY = ys.reduce(function(a,b){return a+b;},0) / ys.length;
+    state.line.y1 = meanY;
+    state.line.y2 = meanY;
+
+    // grid + axes
+    var gridGroup = el('g', {});
+    for(var i=0;i<=4;i++){
+      var yv = state.yMin + i*(state.yMax-state.yMin)/4;
+      var sy = yScale(yv);
+      gridGroup.appendChild(el('line', { class:'grid-line', x1:MARGIN.left, x2:MARGIN.left+PLOT_W, y1:sy, y2:sy }));
+      var lbl = el('text', { class:'tick-label', x:MARGIN.left-10, y:sy+4, 'text-anchor':'end' });
+      lbl.textContent = Math.round(yv);
+      gridGroup.appendChild(lbl);
+    }
+    for(var xv=X_MIN; xv<=X_MAX; xv+=5){
+      var sx = xScale(xv);
+      gridGroup.appendChild(el('line', { class:'grid-line', x1:sx, x2:sx, y1:MARGIN.top, y2:MARGIN.top+PLOT_H }));
+      var lblx = el('text', { class:'tick-label', x:sx, y:MARGIN.top+PLOT_H+18, 'text-anchor':'middle' });
+      lblx.textContent = xv;
+      gridGroup.appendChild(lblx);
+    }
+    svg.appendChild(gridGroup);
+
+    svg.appendChild(el('line', { class:'axis-line', x1:MARGIN.left, x2:MARGIN.left, y1:MARGIN.top, y2:MARGIN.top+PLOT_H }));
+    svg.appendChild(el('line', { class:'axis-line', x1:MARGIN.left, x2:MARGIN.left+PLOT_W, y1:MARGIN.top+PLOT_H, y2:MARGIN.top+PLOT_H }));
+
+    var xLabel = el('text', { class:'axis-label', x:MARGIN.left+PLOT_W/2, y:VB_H-10, 'text-anchor':'middle' });
+    xLabel.textContent = 'Suhu harian (\u00b0C)';
+    svg.appendChild(xLabel);
+    var yLabel = el('text', { class:'axis-label', x:0, y:0, 'text-anchor':'middle', transform:'translate(18,'+(MARGIN.top+PLOT_H/2)+') rotate(-90)' });
+    yLabel.textContent = 'Penjualan es krim (porsi)';
+    svg.appendChild(yLabel);
+
+    // residual lines group
+    residualGroup = el('g', {});
+    svg.appendChild(residualGroup);
+
+    // data points
+    state.points.forEach(function(p){
+      svg.appendChild(el('circle', { class:'data-point', cx:xScale(p.x), cy:yScale(p.y), r:5 }));
+    });
+
+    // optimal line (hidden initially)
+    optimalLineEl = el('line', { class:'optimal-line',
+      x1:MARGIN.left, x2:MARGIN.left+PLOT_W,
+      y1:yScale(state.optimal.slope*X_MIN+state.optimal.intercept),
+      y2:yScale(state.optimal.slope*X_MAX+state.optimal.intercept) });
+    svg.appendChild(optimalLineEl);
+
+    // fit line (player)
+    fitLineEl = el('line', { class:'fit-line' });
+    svg.appendChild(fitLineEl);
+
+    // handles
+    handle1El = el('circle', { class:'handle', r:11 });
+    handle2El = el('circle', { class:'handle', r:11 });
+    svg.appendChild(handle1El);
+    svg.appendChild(handle2El);
+
+    makeHandleDraggable(handle1El, 1);
+    makeHandleDraggable(handle2El, 2);
+
+    renderLine();
+  }
+
+  function renderLine(){
+    var sx1 = MARGIN.left, sx2 = MARGIN.left+PLOT_W;
+    var sy1 = yScale(state.line.y1), sy2 = yScale(state.line.y2);
+    fitLineEl.setAttribute('x1', sx1); fitLineEl.setAttribute('y1', sy1);
+    fitLineEl.setAttribute('x2', sx2); fitLineEl.setAttribute('y2', sy2);
+    handle1El.setAttribute('cx', sx1); handle1El.setAttribute('cy', sy1);
+    handle2El.setAttribute('cx', sx2); handle2El.setAttribute('cy', sy2);
+
+    var slope = (state.line.y2 - state.line.y1) / (X_MAX - X_MIN);
+    var intercept = state.line.y1 - slope*X_MIN;
+
+    residualGroup.innerHTML = '';
+    var sumSq = 0, sumAbs = 0;
+    state.points.forEach(function(p){
+      var pred = slope*p.x + intercept;
+      var e = p.y - pred;
+      sumSq += e*e;
+      sumAbs += Math.abs(e);
+      residualGroup.appendChild(el('line', {
+        class:'residual-line',
+        x1:xScale(p.x), y1:yScale(p.y),
+        x2:xScale(p.x), y2:yScale(pred)
+      }));
+    });
+    var rmse = Math.sqrt(sumSq / state.points.length);
+    var mae = sumAbs / state.points.length;
+    return { slope:slope, intercept:intercept, rmse:rmse, mae:mae };
+  }
+
+  // ---------- DRAG HANDLES ----------
+  function screenToSVG(clientX, clientY){
+    var pt = svg.createSVGPoint();
+    pt.x = clientX; pt.y = clientY;
+    var ctm = svg.getScreenCTM().inverse();
+    return pt.matrixTransform(ctm);
+  }
+
+  function makeHandleDraggable(handleEl, which){
+    var dragging = false;
+    handleEl.addEventListener('pointerdown', function(e){
+      if(state.locked) return;
+      dragging = true;
+      handleEl.setPointerCapture(e.pointerId);
+    });
+    handleEl.addEventListener('pointermove', function(e){
+      if(!dragging) return;
+      var p = screenToSVG(e.clientX, e.clientY);
+      var yVal = yFromScreen(p.y);
+      if(which === 1) state.line.y1 = yVal; else state.line.y2 = yVal;
+      renderLine();
+    });
+    function endDrag(e){
+      if(!dragging) return;
+      dragging = false;
+      try{ handleEl.releasePointerCapture(e.pointerId); }catch(err){}
+    }
+    handleEl.addEventListener('pointerup', endDrag);
+    handleEl.addEventListener('pointercancel', endDrag);
+  }
+
+  // ---------- GAME FLOW ----------
+  function startGame(){
+    state.locked = false;
+    showScreen('game');
+    buildChart();
+    startTimer();
+  }
+
+  // ---------- TIMER ----------
+  var ringFg = document.getElementById('ringFg');
+  var timerText = document.getElementById('timerText');
+  var CIRC = 2 * Math.PI * 24;
+  ringFg.style.strokeDasharray = CIRC;
+
+  function startTimer(){
+    state.remaining = state.seconds;
+    updateTimerUI();
+    clearInterval(state.timerId);
+    state.timerId = setInterval(function(){
+      state.remaining--;
+      updateTimerUI();
+      if(state.remaining <= 0){
+        clearInterval(state.timerId);
+        evaluate();
+      }
+    }, 1000);
+  }
+  function updateTimerUI(){
+    timerText.textContent = state.remaining;
+    var frac = state.remaining / state.seconds;
+    ringFg.style.strokeDashoffset = CIRC * (1 - frac);
+    ringFg.style.stroke = frac <= 0.2 ? '#D2554A' : '#E8A33D';
+  }
+  document.getElementById('finishBtn').addEventListener('click', function(){
+    clearInterval(state.timerId);
+    evaluate();
+  });
+
+  // ---------- EVALUATION ----------
+  function evaluate(){
+    state.locked = true;
+    var res = renderLine();
+    optimalLineEl.classList.add('show');
+
+    // rasio internal hanya untuk menentukan pesan & warna, tidak ditampilkan sebagai persentase
+    var ratio = res.mae / state.optimal.mae;
+
+    var msg;
+    if(ratio <= 1.15) msg = 'Luar biasa! Garismu nyaris berimpit dengan garis regresi optimal \u2014 MAE-nya sangat kecil.';
+    else if(ratio <= 1.6) msg = 'Bagus! Garismu cukup dekat dengan garis terbaik, meski MAE-nya masih bisa diperkecil.';
+    else msg = 'Belum optimal. MAE-nya masih tinggi \u2014 perhatikan arah sebaran titik secara keseluruhan, bukan hanya titik-titik di ujung.';
+
+    showResult(ratio, res.mae, state.optimal.mae, res.slope, res.intercept, res.rmse, state.optimal.slope, state.optimal.intercept, state.optimal.rmse, msg);
+  }
+
+  // ---------- RESULT UI ----------
+  var resultOverlay = document.getElementById('resultOverlay');
+  var scoreRing = document.getElementById('scoreRing');
+  var scoreNum = document.getElementById('scoreNum');
+  var scoreMsg = document.getElementById('scoreMsg');
+  var breakdownEl = document.getElementById('breakdown');
+  var SCORE_CIRC = 2 * Math.PI * 34;
+  scoreRing.style.strokeDasharray = SCORE_CIRC;
+
+  function showResult(ratio, maeYou, maeOpt, mYou, bYou, rmseYou, mOpt, bOpt, rmseOpt, msg){
+    var fillFrac = Math.max(0, Math.min(1, 1/ratio));
+    scoreRing.style.strokeDashoffset = SCORE_CIRC * (1 - fillFrac);
+    scoreRing.style.stroke = ratio <= 1.15 ? '#3E7C7B' : (ratio <= 1.6 ? '#E8A33D' : '#D2554A');
+    scoreNum.textContent = maeYou.toFixed(1);
+    scoreMsg.textContent = msg;
+
+    var rows = [
+      { color:'#E8A33D', label:'MAE garismu', val: maeYou.toFixed(1) + ' porsi' },
+      { color:'#3E7C7B', label:'MAE garis optimal', val: maeOpt.toFixed(1) + ' porsi' },
+      { color:'#E8A33D', label:'RMSE garismu', val: rmseYou.toFixed(1) + ' porsi' },
+      { color:'#3E7C7B', label:'RMSE garis optimal', val: rmseOpt.toFixed(1) + ' porsi' },
+      { color:'#E8A33D', label:'Persamaan garismu', val: 'y = '+mYou.toFixed(1)+'x + '+bYou.toFixed(0) },
+      { color:'#3E7C7B', label:'Persamaan garis optimal', val: 'y = '+mOpt.toFixed(1)+'x + '+bOpt.toFixed(0) }
+    ];
+    breakdownEl.innerHTML = '';
+    rows.forEach(function(r){
+      var row = document.createElement('div');
+      row.className = 'breakdown-row';
+      row.innerHTML =
+        '<span class="dot" style="background:'+r.color+'"></span>' +
+        '<span class="label">'+r.label+'</span>' +
+        '<span class="val">'+r.val+'</span>';
+      breakdownEl.appendChild(row);
+    });
+
+    resultOverlay.classList.add('active');
+  }
+
+  document.getElementById('retryBtn').addEventListener('click', function(){
+    resultOverlay.classList.remove('active');
+    optimalLineEl.classList.remove('show');
+    startGame();
+  });
+  document.getElementById('menuBtn').addEventListener('click', function(){
+    resultOverlay.classList.remove('active');
+    clearInterval(state.timerId);
+    showScreen('menu');
+  });
+
+})();
+</script>
+</body>
+</html>
